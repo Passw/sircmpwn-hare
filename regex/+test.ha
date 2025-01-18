@@ -667,6 +667,19 @@ fn run_rawreplace_case(
 		// character sequences
 		(`\0\a\b\f\r\n\t\v`, "\0\a\b\f\r\n\t\v", matchres::MATCH, 0, -1),
 		(`[\n]+`, "\nn\\", matchres::MATCH, 1, -1),
+		// generic escape sequences
+		(`^test\d+$`, "test0123456789", matchres::MATCH, 0, -1),
+		(`^test\d+$`, "testa", matchres::NOMATCH, 0, -1),
+		(`^test\D+$`, "testa", matchres::MATCH, 0, -1),
+		(`^test\D+$`, "test0123456789", matchres::NOMATCH, 0, -1),
+		(`^test\s+$`, "test \t\n", matchres::MATCH, 0, -1),
+		(`^test\s+$`, "testa", matchres::NOMATCH, 0, -1),
+		(`^test\S+$`, "testa", matchres::MATCH, 0, -1),
+		(`^test\S+$`, "test ", matchres::NOMATCH, 0, -1),
+		(`^test\w+$`, "test_abc123_", matchres::MATCH, 0, -1),
+		(`^test\w+$`, "test-", matchres::NOMATCH, 0, -1),
+		(`^test\W+$`, "test-", matchres::MATCH, 0, -1),
+		(`^test\W+$`, "testa", matchres::NOMATCH, 0, -1),
 		// NOTE: octal sequences not currently supported
 		// (`[\1]`, "\x01\\1", matchres::MATCH, 1, -1),
 		// (`\09`, "\09", matchres::MATCH, 0, -1),

@@ -90,6 +90,8 @@ const charclass_map: [](str, *fn(c: rune) bool) = [
 	(":xdigit:]", &ascii::isxdigit),
 ];
 
+fn isword(c: rune) bool = ascii::isalnum(c) || c == '_';
+
 export type regex = struct {
 	insts: []inst,
 	charsets: []charset,
@@ -293,6 +295,21 @@ export fn compile(expr: str) (regex | error | nomem) = {
 				append(insts, '\t': inst_lit)?;
 			case 'v' =>
 				append(insts, '\v': inst_lit)?;
+			case 'D', 'd' =>
+				append(insts, inst_charset {
+					set = (":digit:]", &ascii::isdigit): charset_class_item,
+					is_positive = r == 'd',
+				})?;
+			case 'S', 's' =>
+				append(insts, inst_charset {
+					set = (":space:]", &ascii::isspace): charset_class_item,
+					is_positive = r == 's',
+				})?;
+			case 'W', 'w' =>
+				append(insts, inst_charset {
+					set = (":alnum:]_", &isword): charset_class_item,
+					is_positive = r == 'w',
+				})?;
 			case =>
 				append(insts, r: inst_lit)?;
 			};
