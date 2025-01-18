@@ -5,9 +5,29 @@ closely to the POSIX Extended Regular Expressions (ERE) specification.
 
 See https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap09.html#tag_09_04
 
-This module refers to a regular expression "match" as a [[result]]. The POSIX
-match disambiguation rules are used; the longest of the leftmost matches is
-returned. This implementation computes matches in linear time.
+This implementation computes matches in linear time. Back references are not
+suported.
+
+The POSIX match disambiguation rules are used; the longest of the leftmost
+matches is returned.
+
+As an extension to POSIX ERE, certain escape sequences are recognized (outside
+of brackets). The escape sequences \0, \a, \b, \f, \n, \r, \t, and \v behave as
+they do within Hare string literals. Furthermore, the following generic escape
+sequences are supported:
+
+	\d = [[:digit:]]
+	\D = [^[:digit:]]
+	\s = [[:space:]]
+	\S = [^[:space:]]
+	\w = [[:alnum:]_]
+	\W = [^[:alnum:]_]
+
+All other characters following a backslash are substituted with the literal
+character.
+
+This module refers to a regular expression "match" as a [[result]]. Below are
+some examples of common uses of this module:
 
 Compiling an expression:
 
