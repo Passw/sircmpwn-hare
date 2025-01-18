@@ -664,9 +664,9 @@ fn run_rawreplace_case(
 		(`(a+|b){1,}`, "ab", matchres::MATCH, 0, -1),
 		(`(a+|b)?`, "ab", matchres::MATCH, 0, 1),
 		(`(a+|b){0,1}`, "ab", matchres::MATCH, 0, 1),
-		// NOTE: character sequences not currently supported
-		// (`\0`, "\0", matchres::MATCH, 0, -1),
-		// (`[\0]`, "0", matchres::MATCH, 0, -1),
+		// character sequences
+		(`\0\a\b\f\r\n\t\v`, "\0\a\b\f\r\n\t\v", matchres::MATCH, 0, -1),
+		(`[\n]+`, "\nn\\", matchres::MATCH, 1, -1),
 		// NOTE: octal sequences not currently supported
 		// (`[\1]`, "\x01\\1", matchres::MATCH, 1, -1),
 		// (`\09`, "\09", matchres::MATCH, 0, -1),

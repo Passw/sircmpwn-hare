@@ -270,12 +270,33 @@ export fn compile(expr: str) (regex | error | nomem) = {
 		switch (r) {
 		case '\\' =>
 			const peek1 = strings::next(&iter);
-			if (peek1 is done) {
+			const r = match (peek1) {
+			case done =>
 				return `Trailing backslash '\'`: error;
-			} else {
-				append(insts, (peek1 as rune): inst_lit)?;
-				r_idx += 1;
+			case let r: rune =>
+				yield r;
 			};
+			switch (r) {
+			case '0' =>
+				append(insts, '\0': inst_lit)?;
+			case 'a' =>
+				append(insts, '\a': inst_lit)?;
+			case 'b' =>
+				append(insts, '\b': inst_lit)?;
+			case 'f' =>
+				append(insts, '\f': inst_lit)?;
+			case 'n' =>
+				append(insts, '\n': inst_lit)?;
+			case 'r' =>
+				append(insts, '\r': inst_lit)?;
+			case 't' =>
+				append(insts, '\t': inst_lit)?;
+			case 'v' =>
+				append(insts, '\v': inst_lit)?;
+			case =>
+				append(insts, r: inst_lit)?;
+			};
+			r_idx += 1;
 		case '^' =>
 			if (group_level > 0) {
 				return `Anchor '^' in capture groups is unsupported`: error;
