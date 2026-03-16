@@ -14,7 +14,10 @@ use types;
 export type error = !str;
 
 export type inst_lit = rune;
-export type inst_charset = struct { idx: size, is_positive: bool };
+export type inst_charset = struct {
+	set: (size | charset_item), // size = index into 'charsets'
+	is_positive: bool,
+};
 export type inst_any = void;
 export type inst_split = size;
 export type inst_jump = size;
@@ -65,7 +68,8 @@ type thread = struct {
 
 type newmatch = void;
 
-export type charset = [](charset_lit_item | charset_range_item |
+export type charset = []charset_item;
+export type charset_item = (charset_lit_item | charset_range_item |
 	charset_class_item);
 export type charset_lit_item = rune;
 export type charset_range_item = (u32, u32);
@@ -136,13 +140,11 @@ fn handle_bracket(
 	insts: *[]inst,
 	r: rune,
 	r_idx: *size,
-	bracket_idx: *int,
+	bracket_idx: *uint,
 	iter: *strings::iterator,
 	charsets: *[]charset,
-	skip_charclass_rest: *bool,
 	is_charset_positive: *bool,
-	in_bracket: *bool
-) (void | error | nomem) = {
+) (bool | error | nomem) = {
 	const peek1 = strings::next(iter);
 	const peek2 = strings::next(iter);
 	const peek3 = strings::next(iter);
@@ -156,51 +158,34 @@ fn handle_bracket(
 		strings::prev(iter);
 	};
 
-	if (*bracket_idx == -1) {
-		append(charsets, [])?;
-	};
-	*bracket_idx += 1;
-
-	if (*skip_charclass_rest) {
-		if (r == ']') {
-			*skip_charclass_rest = false;
-		};
-		*r_idx += 1;
-		return;
-	};
-
+	let item: charset_item = '\0';
 	const is_range = peek1 is rune && peek1 as rune == '-'
 		&& !(peek2 is done) && !(peek3 is done)
 		&& !(peek2 as rune == ']');
 	const range_end = peek2;
 	const is_first_char = *bracket_idx == 0 || *bracket_idx == 1
 		&& !*is_charset_positive;
+	defer *bracket_idx += 1;
 
-	if (r == ']' && !is_first_char) {
-		const newinst = inst_charset {
-			idx = len(charsets) - 1,
-			is_positive = *is_charset_positive,
-		};
-		append(insts, newinst)?;
-		*in_bracket = false;
-		*bracket_idx = -1;
-		*is_charset_positive = true;
-	} else if (r == '^' && *bracket_idx == 0) {
+	if (r == '^' && *bracket_idx == 0) {
 		*is_charset_positive = false;
+		*r_idx += 1;
+		return true;
 	} else if (r == '[' && !(peek1 is done)
 			&& peek1 as rune == ':') {
 		const rest = strings::iterstr(iter);
 		const n_cc = len(charclass_map);
 		for (let cc_idx = 0z; cc_idx < n_cc; cc_idx += 1) {
 			if (strings::hasprefix(rest, charclass_map[cc_idx].0)) {
-				append(charsets[len(charsets) - 1],
-					charclass_map[cc_idx])?;
-				*skip_charclass_rest = true;
+				item = charclass_map[cc_idx];
 				break;
 			};
 		};
-		if (!*skip_charclass_rest) {
+		if (!(item is charset_class_item)) {
 			return `No character class after '[:'`: error;
+		};
+		for (r != ']') {
+			r = strings::next(iter) as rune;
 		};
 	} else if (is_range) {
 		const start_b = r: u32;
@@ -210,17 +195,39 @@ fn handle_bracket(
 			return `Descending bracket expression range '[z-a]'`: error;
 		};
 
-		append(charsets[len(charsets) - 1],
-			(start_b, end_b): charset_range_item)?;
+		item = (start_b, end_b);
 		strings::next(iter);
 		strings::next(iter);
 		*r_idx += 2;
 	} else {
-		append(charsets[len(charsets) - 1],
-			r: charset_lit_item)?;
+		item = r;
 	};
 
 	*r_idx += 1;
+	if (!is_first_char) {
+		append(charsets[len(charsets) - 1], item)?;
+	};
+
+	match (strings::next(iter)) {
+	case done =>
+		return `Unmatched '['`: error;
+	case let r: rune =>
+		if (r != ']') {
+			strings::prev(iter);
+			if (is_first_char) {
+				append(charsets, [])?;
+				append(charsets[len(charsets) - 1], item)?;
+			};
+			return true;
+		};
+	};
+
+	append(insts, inst_charset {
+		set = if (is_first_char) item else len(charsets) - 1,
+		is_positive = *is_charset_positive,
+	})!;
+	*r_idx += 1;
+	return false;
 };
 
 // Compiles a regular expression string into a [[regex]].
@@ -240,16 +247,6 @@ export fn compile(expr: str) (regex | error | nomem) = {
 	let r_idx = 0z;
 	let jump_idxs: [][]size = [];
 	append(jump_idxs, [])?;
-	defer {
-		for (let j .. jump_idxs) {
-			free(j);
-		};
-		free(jump_idxs);
-	};
-	let in_bracket = false;
-	let skip_charclass_rest = false;
-	let bracket_idx = -1;
-	let is_charset_positive = true;
 	let was_prev_rune_pipe = false;
 	let n_reps = 0z;
 	let group_level = 0z;
@@ -260,18 +257,6 @@ export fn compile(expr: str) (regex | error | nomem) = {
 
 		if (r_idx == 0 && next is rune && next: rune != '^') {
 			append(insts, inst_skip)?;
-		};
-
-		if (in_bracket) {
-			if (next is done) {
-				return `Unmatched '['`: error;
-			};
-			const r = next: rune;
-			handle_bracket(&insts, r, &r_idx, &bracket_idx, &iter,
-				&charsets, &skip_charclass_rest,
-				&is_charset_positive,
-				&in_bracket)?;
-			continue;
 		};
 
 		const r = match (next) {
@@ -311,9 +296,20 @@ export fn compile(expr: str) (regex | error | nomem) = {
 			};
 			append(insts, true: inst_match)?;
 		case '[' =>
-			in_bracket = true;
-		case ']' =>
-			append(insts, r: inst_lit)?;
+			next = strings::next(&iter);
+			if (next is done) {
+				return `Unmatched '['`: error;
+			};
+			let bracket_idx = 0u;
+			let is_charset_positive = true;
+			for (let r = next as rune; true) {
+				if (!handle_bracket(&insts, r, &r_idx,
+						&bracket_idx, &iter, &charsets,
+						&is_charset_positive)?) {
+					break;
+				};
+				r = strings::next(&iter) as rune;
+			};
 		case '(' =>
 			append(insts, capture_idx: inst_groupstart)?;
 			group_level += 1;
@@ -692,7 +688,13 @@ fn run_thread(
 		};
 	case inst_any => void;
 	case let cs: inst_charset =>
-		const charset = re.charsets[cs.idx];
+		const charset: charset = match (cs.set) {
+		case let i: size =>
+			yield re.charsets[i];
+		case let item: charset_item =>
+			yield [item];
+		};
+
 		// Disprove the match if we're looking for a negative match
 		// Prove the match if we're looking for a positive match
 		let matched = !cs.is_positive;
