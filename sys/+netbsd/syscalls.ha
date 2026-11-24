@@ -576,6 +576,20 @@ export fn ppoll(
 		sigmask: uintptr: u64))?: int;
 };
 
+export fn poll(
+	fds: *[*]pollfd,
+	nfds: nfds_t,
+	timeout: int,
+) (int | errno) = {
+	const timeout = if (timeout > 0) {
+		yield &timespec {
+			tv_sec = timeout / 1000,
+			tv_nsec = timeout * 1e6,
+		};
+	} else null;
+	return ppoll(fds, nfds, timeout, null);
+};
+
 export fn getrandom(buf: *opaque, bufln: size, flags: uint) (size | errno) = {
 	return wrap_return(syscall3(SYS_getrandom,
 		buf: uintptr: u64, bufln: u64, flags: u64))?: size;
