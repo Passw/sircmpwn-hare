@@ -39,6 +39,7 @@ fn static_dirfdopen(fd: io::file, filesystem: *os_filesystem) *fs::fs = {
 			iter_next = &iter_next,
 			iter_finish = &iter_finish,
 			stat = &fs_stat,
+			fstat = &fs_fstat,
 			readlink = &fs_readlink,
 			mkdir = &fs_mkdir,
 			rmdir = &fs_rmdir,
@@ -267,6 +268,20 @@ fn fs_stat(fs: *fs::fs, path: str) (fs::filestat | fs::error) = {
 		return errno_to_fs(err);
 	case void => void;
 	};
+	return st_to_filestat(&st);
+};
+
+fn fs_fstat(fs: *fs::fs, fd: io::file) (fs::filestat | fs::error) = {
+	let st = sys::st { ... };
+	match (sys::fstat(fd, &st)) {
+	case let err: sys::errno =>
+		return errno_to_fs(err);
+	case void => void;
+	};
+	return st_to_filestat(&st);
+};
+
+fn st_to_filestat(st: *sys::st) fs::filestat = {
 	return fs::filestat {
 		mask = fs::stat_mask::UID
 			| fs::stat_mask::GID
