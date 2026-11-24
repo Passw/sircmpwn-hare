@@ -83,6 +83,13 @@ export type stack_t = struct {
 	ss_flags: int,
 };
 
+export def POLLIN: i16 = 0x001;
+export def POLLPRI: i16 = 0x002;
+export def POLLOUT: i16 = 0x004;
+export def POLLERR: i16 = 0x008;
+export def POLLHUP: i16 = 0x010;
+export def POLLNVAL: i16 = 0x020;
+
 export type pollfd = struct {
 	fd: int,
 	events: i16,
