@@ -130,7 +130,13 @@ export fn gather(
 ) (size | error) = {
 	let stack: []str = [];
 	defer free(stack);
-	return _gather(ctx, out, &stack, mod, false, required)?;
+	match (_gather(ctx, out, &stack, mod, false, required)) {
+	case let n: size =>
+		return n;
+	case let err: error =>
+		return err;
+	case missing_ini => abort();
+	};
 };
 
 // Gather submodules and by default all their dependencies, appending them to
@@ -178,12 +184,15 @@ export fn gather_submodules(
 	return _gather_submodules(&subctx, out, buf, &id, required);
 };
 
+type missing_ini = !void;
+
 fn _gather_submodules(
 	ctx: *context,
 	out: *[]module,
 	buf: *path::buffer,
 	mod: *ast::ident,
 	required: bool,
+	require_ini: bool = false,
 ) (size | error) = {
 	let n = 0z;
 	let it = os::iter(path::string(buf))?;
@@ -196,15 +205,21 @@ fn _gather_submodules(
 		defer path::pop(buf);
 		append(mod, dir.name)!;
 		defer delete(mod[len(mod) - 1]);
-		match (_gather(ctx, out, &stack, *mod, false, required)) {
-		case size =>
+
+		match (_gather(ctx, out, &stack, *mod, false, required, require_ini)) {
+		case let i: size =>
 			n += 1;
+			if (out[i].srcs.ini != "") {
+				require_ini = true;
+			};
 		case let e: error =>
 			if (!(unwrap_error(e) is not_found)) {
 				return e;
 			};
+		case missing_ini => void;
 		};
-		n += _gather_submodules(ctx, out, buf, mod, required)?;
+
+		n += _gather_submodules(ctx, out, buf, mod, required, require_ini)?;
 	};
 	return n;
 };
@@ -216,7 +231,8 @@ fn _gather(
 	mod: location,
 	is_dep: bool,
 	required: bool,
-) (size | error) = {
+	require_ini: bool = false,
+) (size | error | missing_ini) = {
 	let missing = false;
 	let (modpath, srcs) = match (find(ctx, mod)) {
 	case let r: (str, srcset) =>
@@ -233,6 +249,10 @@ fn _gather(
 		yield (locstr(mod), srcset { ... });
 	};
 	defer free(modpath);
+
+	if (require_ini && srcs.ini == "") {
+		return missing_ini;
+	};
 
 	let name = match (mod) {
 	case let mod: *path::buffer =>
