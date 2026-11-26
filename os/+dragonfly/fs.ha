@@ -75,6 +75,7 @@ export fn access(path: str, mode: amode) (bool | fs::error) = {
 
 export type fsblkcnt = sys::fsblkcnt_t;
 export type fsfilcnt = sys::fsfilcnt_t;
+export type fsid = sys::fsid_t;
 
 export type vfsstat = struct {
 	bsize: u64,
@@ -85,7 +86,7 @@ export type vfsstat = struct {
 	files: fsfilcnt,
 	ffree: fsfilcnt,
 	favail: fsfilcnt,
-	fsid: u64,
+	fsid: fsid,
 	flag: u64,
 	namemax: u64,
 	_: [5]u64,

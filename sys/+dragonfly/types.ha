@@ -19,6 +19,7 @@ export type nfds_t = uint;
 export type rlim_t = i64;
 export type fsblkcnt_t = u64;
 export type fsfilcnt_t = u64;
+export type fsid_t = u64;
 
 export type intptr_t = i64;
 export type c_long = i64;
@@ -693,7 +694,7 @@ export type vfsstat = struct {
 	// Free file inodes for non-root process
 	favail: fsfilcnt_t,
 	// File system id
-	fsid: u64,
+	fsid: fsid_t,
 	// Bit mask of f_flag values
 	flag: u64,
 	// Maximum filename length

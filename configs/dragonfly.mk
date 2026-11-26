@@ -20,7 +20,7 @@ LDLINKFLAGS = --gc-sections -z noexecstack
 HAREC = harec
 QBE = qbe
 AS = as
-LD = ld
+LD = ld.bfd
 SCDOC = scdoc
 
 # build locations
