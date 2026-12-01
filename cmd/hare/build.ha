@@ -152,7 +152,9 @@ fn build(name: str, cmd: *getopt::command) (void | error) = {
 
 	const input = if (len(cmd.args) == 0) os::getcwd() else cmd.args[0];
 
-	ctx.mods = build::gather(&ctx, os::realpath(input)?)?;
+	let real_input = strings::dup(os::realpath(input)?)!;
+	defer free(real_input);
+	ctx.mods = build::gather(&ctx, real_input)?;
 	append(ctx.hashes, [[void...]...], len(ctx.mods))!;
 
 	for (let i = 1z; i < len(ctx.cmds); i += 1) {
