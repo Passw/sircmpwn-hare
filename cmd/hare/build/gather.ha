@@ -19,9 +19,9 @@ export fn gather(ctx: *context, input: str) ([]module::module | error) = {
 	if (!ctx.release && ctx.platform.debug_supported) {
 		module::gather(&ctx.ctx, &mods, ["debug"])?;
 	};
-	const nsubmods = if (ctx.submods) {
-		module::gather_submodules(&ctx.ctx, &mods, &buf)?;
-	} else 0z;
+	const nsubmods =
+		if (ctx.submods) module::gather_submodules(&ctx.ctx, &mods, &buf)?
+		else 0z;
 
 	const top = match (module::gather(&ctx.ctx, &mods, &buf)) {
 	case let top: size =>
