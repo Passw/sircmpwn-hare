@@ -581,12 +581,17 @@ export fn poll(
 	nfds: nfds_t,
 	timeout: int,
 ) (int | errno) = {
-	const timeout = if (timeout > 0) {
+	const timeout = switch (timeout) {
+	case -1 =>
+		yield null;
+	case  0 =>
+		yield &timespec { ... };
+	case =>
 		yield &timespec {
 			tv_sec = timeout / 1000,
 			tv_nsec = timeout * 1e6,
 		};
-	} else null;
+	};
 	return ppoll(fds, nfds, timeout, null);
 };
 
