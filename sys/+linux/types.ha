@@ -803,6 +803,36 @@ export def MCL_CURRENT: uint = 1;
 export def MCL_FUTURE: uint = 2;
 export def MCL_ONFAULT: uint = 4;
 
+export def SECCOMP_MODE_DISABLED: uint = 0;
+export def SECCOMP_MODE_STRICT: uint = 1;
+export def SECCOMP_MODE_FILTER: uint = 2;
+
+export def SECCOMP_SET_MODE_STRICT: uint = 0;
+export def SECCOMP_SET_MODE_FILTER: uint = 1;
+export def SECCOMP_GET_ACTION_AVAIL: uint = 2;
+export def SECCOMP_GET_NOTIF_SIZES: uint = 3;
+
+export def SECCOMP_FILTER_FLAG_TSYNC: uint = (1 << 0);
+export def SECCOMP_FILTER_FLAG_LOG: uint = (1 << 1);
+export def SECCOMP_FILTER_FLAG_SPEC_ALLOW: uint = (1 << 2);
+export def SECCOMP_FILTER_FLAG_NEW_LISTENER: uint = (1 << 3);
+export def SECCOMP_FILTER_FLAG_TSYNC_ESRCH: uint = (1 << 4);
+export def SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV: uint = (1 << 5);
+
+export def SECCOMP_RET_KILL_PROCESS: uint = 0x80000000 ;
+export def SECCOMP_RET_KILL_THREAD: uint = 0x00000000;
+export def SECCOMP_RET_KILL: uint = SECCOMP_RET_KILL_THREAD;
+export def SECCOMP_RET_TRAP: uint = 0x00030000;
+export def SECCOMP_RET_ERRNO: uint = 0x00050000;
+export def SECCOMP_RET_USER_NOTIF: uint = 0x7fc00000;
+export def SECCOMP_RET_TRACE: uint = 0x7ff00000;
+export def SECCOMP_RET_LOG: uint = 0x7ffc0000;
+export def SECCOMP_RET_ALLOW: uint = 0x7fff0000;
+
+export def SECCOMP_RET_ACTION_FULL: uint = 0xffff0000;
+export def SECCOMP_RET_ACTION: uint = 0x7fff0000;
+export def SECCOMP_RET_DATA: uint = 0x0000ffff;
+
 export def PTRACE_TRACEME: int = 0;
 export def PTRACE_PEEKTEXT: int = 1;
 export def PTRACE_PEEKDATA: int = 2;
