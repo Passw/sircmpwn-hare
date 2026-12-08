@@ -819,7 +819,7 @@ export def SECCOMP_FILTER_FLAG_NEW_LISTENER: uint = (1 << 3);
 export def SECCOMP_FILTER_FLAG_TSYNC_ESRCH: uint = (1 << 4);
 export def SECCOMP_FILTER_FLAG_WAIT_KILLABLE_RECV: uint = (1 << 5);
 
-export def SECCOMP_RET_KILL_PROCESS: uint = 0x80000000 ;
+export def SECCOMP_RET_KILL_PROCESS: uint = 0x80000000;
 export def SECCOMP_RET_KILL_THREAD: uint = 0x00000000;
 export def SECCOMP_RET_KILL: uint = SECCOMP_RET_KILL_THREAD;
 export def SECCOMP_RET_TRAP: uint = 0x00030000;
