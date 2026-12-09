@@ -5,29 +5,28 @@ use time;
 
 // Calculates the nominal [[step]] difference between two [[date]]s.
 //
-// Be aware, using date of different [[locality]]s may return unexpected
-// results.
-export fn hop(a: date, b: date, u: step) i64 = {
+// [[locmismatch]] is returned if the dates do not share a [[locality]].
+export fn hop(a: date, b: date, u: step) (i64 | locmismatch) = {
 	switch (u) {
 	case step::ERA =>
 		return era(&b) - era(&a);
 	case step::YEAR =>
-		return traverse(a, b).years;
+		return traverse(a, b)?.years;
 	case step::MONTH =>
-		const d = traverse(a, b);
+		const d = traverse(a, b)?;
 		return d.years * 12 + d.months;
 	case step::WEEK =>
-		return hop(a, b, step::DAY) / 7;
+		return hop(a, b, step::DAY)? / 7;
 	case step::DAY =>
 		return daydate(&b) - daydate(&a);
 	case step::HOUR =>
-		return hop(a, b, step::DAY) * 24 + traverse(a, b).hours;
+		return hop(a, b, step::DAY)? * 24 + traverse(a, b)?.hours;
 	case step::MINUTE =>
-		return hop(a, b, step::HOUR) * 60 + traverse(a, b).minutes;
+		return hop(a, b, step::HOUR)? * 60 + traverse(a, b)?.minutes;
 	case step::SECOND =>
-		return hop(a, b, step::MINUTE) * 60 + traverse(a, b).seconds;
+		return hop(a, b, step::MINUTE)? * 60 + traverse(a, b)?.seconds;
 	case step::NANOSECOND =>
-		return hop(a, b, step::SECOND) * 1000000000 + traverse(a, b).nanoseconds;
+		return hop(a, b, step::SECOND)? * 1000000000 + traverse(a, b)?.nanoseconds;
 	};
 };
 
@@ -61,21 +60,21 @@ export fn hop(a: date, b: date, u: step) i64 = {
 		),
 	];
 	for (let (da, db, expected) .. cases) {
-		assert(hop(da, db, step::YEAR) == expected.0,
+		assert(hop(da, db, step::YEAR)! == expected.0,
 			"invalid diff_in_years() result");
-		assert(hop(da, db, step::MONTH) == expected.1,
+		assert(hop(da, db, step::MONTH)! == expected.1,
 			"invalid diff_in_months() result");
-		assert(hop(da, db, step::WEEK) == expected.2,
+		assert(hop(da, db, step::WEEK)! == expected.2,
 			"invalid diff_in_weeks() result");
-		assert(hop(da, db, step::DAY) == expected.3,
+		assert(hop(da, db, step::DAY)! == expected.3,
 			"invalid diff_in_days() result");
-		assert(hop(da, db, step::HOUR) == expected.4,
+		assert(hop(da, db, step::HOUR)! == expected.4,
 			"invalid diff_in_hours() result");
-		assert(hop(da, db, step::MINUTE) == expected.5,
+		assert(hop(da, db, step::MINUTE)! == expected.5,
 			"invalid diff_in_minutes() result");
-		assert(hop(da, db, step::SECOND) == expected.6,
+		assert(hop(da, db, step::SECOND)! == expected.6,
 			"invalid diff_in_seconds() result");
-		assert(hop(da, db, step::NANOSECOND) == expected.7,
+		assert(hop(da, db, step::NANOSECOND)! == expected.7,
 			"invalid diff_in_nanoseconds() result");
 	};
 };

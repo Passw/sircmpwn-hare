@@ -8,16 +8,20 @@ use time::chrono;
 // The returned span, provided to [[reckon]] with [[rflag]]::DEFAULT and date A,
 // will produce B. The span's fields will all be the same sign.
 //
-// Be aware, using date of different [[locality]]s may return unexpected
-// results.
-export fn traverse(a: date, b: date) span = {
+// [[locmismatch]] is returned if the dates do not share a [[locality]].
+export fn traverse(a: date, b: date) (span | locmismatch) = {
+	if (a.loc != b.loc) {
+		return (a.loc, b.loc);
+	};
+
 	let s = span { ... };
 
-	if (chrono::compare(&a, &b) == 0) {
+	let cmp = chrono::compare(&a, &b) as i8;
+	if (cmp == 0) {
 		return s;
 	};
 
-	let reverse = chrono::compare(&a, &b) > 0;
+	let reverse = cmp > 0;
 	if (reverse) {
 		let tmp = a;
 		a = b;
@@ -187,7 +191,7 @@ export fn traverse(a: date, b: date) span = {
 		),
 	];
 	for (let (da, db, expected) .. cases) {
-		const actual = traverse(da, db);
+		const actual = traverse(da, db)!;
 		assert(equalspan(actual, expected), "traverse miscalculation");
 	};
 };

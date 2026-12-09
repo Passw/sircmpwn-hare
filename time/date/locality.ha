@@ -10,3 +10,6 @@ use time::chrono;
 export fn in(loc: locality, d: date) (date | chrono::tscmismatch) = {
 	return from_moment(loc, to_moment(d));
 };
+
+// Locality mismatch.
+export type locmismatch = !(locality, locality);
