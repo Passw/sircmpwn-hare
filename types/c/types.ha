@@ -56,7 +56,7 @@ export def CHAR16_MAX: char16 = types::U16_MAX;
 export type char32 = u32;
 
 // Minimum value which can be stored in a [[char32]] type.
-export def CHAR32_MIN: char32 = types::U32_MAX;
+export def CHAR32_MIN: char32 = types::U32_MIN;
 
 // Maximum value which can be stored in a [[char32]] type.
 export def CHAR32_MAX: char32 = types::U32_MAX;
